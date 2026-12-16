@@ -91,6 +91,47 @@ try {
         ON DELETE CASCADE ON UPDATE CASCADE
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS ${quotedSchema}.metruyenchu_novels (
+      id BIGSERIAL PRIMARY KEY,
+      source_url TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS ${quotedSchema}.metruyenchu_chapters (
+      id BIGSERIAL PRIMARY KEY,
+      novel_id BIGINT NOT NULL REFERENCES ${quotedSchema}.metruyenchu_novels(id)
+        ON DELETE CASCADE,
+      source_url TEXT NOT NULL UNIQUE,
+      chapter_order INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      translated_content TEXT,
+      translated_at TIMESTAMPTZ,
+      crawled_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (novel_id, chapter_order)
+    )
+  `);
+  await pool.query(`
+    ALTER TABLE ${quotedSchema}.metruyenchu_chapters
+      ADD COLUMN IF NOT EXISTS next_url TEXT,
+      ADD COLUMN IF NOT EXISTS translated_content TEXT,
+      ADD COLUMN IF NOT EXISTS translated_at TIMESTAMPTZ
+  `);
+  await pool.query(`
+    WITH ordered AS (
+      SELECT id, LEAD(source_url) OVER (
+        PARTITION BY novel_id ORDER BY chapter_order
+      ) AS inferred_next_url
+      FROM ${quotedSchema}.metruyenchu_chapters
+    )
+    UPDATE ${quotedSchema}.metruyenchu_chapters AS chapter
+    SET next_url = ordered.inferred_next_url
+    FROM ordered
+    WHERE chapter.id = ordered.id AND chapter.next_url IS NULL
+  `);
   await pool.query(
     `CREATE INDEX IF NOT EXISTS "${indexPrefix}_enabled_next_idx"
      ON ${qualifiedJobs} (enabled, next_run_at)`,
