@@ -7,6 +7,11 @@
       "args": []
     },
     {
+      "file": "upload_grammar_videos_to_facebook.py",
+      "interval": 300,
+      "args": []
+    },
+    {
       "file": "generate_game_resource.py",
       "interval": 600,
       "args": [

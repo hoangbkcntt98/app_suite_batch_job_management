@@ -115,6 +115,11 @@ def run_job(job: dict[str, object], run_id: str) -> None:
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"{run_id}.log"
     try:
+        stored_log_path = str(log_path.relative_to(ROOT))
+    except ValueError:
+        # The web UI only exposes logs stored below jobs/.
+        stored_log_path = str(log_path)
+    try:
         script = safe_file(str(job["script_path"]), ROOT / "jobs", ".py")
         config_path = safe_file(str(job["config_path"]), ROOT)
         python = os.environ.get("BATCH_JOB_PYTHON", "jobs/app-tools/.venv/bin/python")
@@ -152,7 +157,7 @@ def run_job(job: dict[str, object], run_id: str) -> None:
             update_run(
                 run_id,
                 f"UPDATE {batch_job_tables()[1]} SET pid = %s, log_path = %s WHERE id = %s::uuid",
-                (process.pid, str(log_path)),
+                (process.pid, stored_log_path),
             )
             done = threading.Event()
 
@@ -228,7 +233,7 @@ def run_job(job: dict[str, object], run_id: str) -> None:
                 f"""UPDATE {batch_job_tables()[1]} SET status = 'failed', stage = 'failed',
                    error = %s, log_path = %s, finished_at = NOW(), heartbeat_at = NOW()
                    WHERE id = %s::uuid""",
-                (str(exc)[:4000], str(log_path)),
+                (str(exc)[:4000], stored_log_path),
             )
         except Exception as db_exc:
             print(f"batch scheduler could not record failure: {db_exc}", file=sys.stderr)

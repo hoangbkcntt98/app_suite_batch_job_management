@@ -16,6 +16,10 @@ configure_job() {
       JOB_SCRIPT="$ROOT_DIR/jobs/create_grammar_example_video_jobs.py"
       WATCHER_NAME="create_grammar_example_video_jobs"
       ;;
+    upload_grammar_videos_to_facebook.py)
+      JOB_SCRIPT="$ROOT_DIR/jobs/upload_grammar_videos_to_facebook.py"
+      WATCHER_NAME="upload_grammar_videos_to_facebook"
+      ;;
     generate_game_resource.py)
       JOB_SCRIPT="$ROOT_DIR/jobs/generate_game_resource.py"
       WATCHER_NAME="generate_game_resource"
@@ -45,6 +49,7 @@ Example:
   jobs/watcher.sh stop --all
   jobs/watcher.sh start create_grammar_video_jobs.py --interval 10 --config jobs/app-tools/config.json
   jobs/watcher.sh start create_grammar_example_video_jobs.py --one-time --config jobs/app-tools/config.json --limit 10
+  jobs/watcher.sh start upload_grammar_videos_to_facebook.py --one-time --config jobs/app-tools/config.json
   jobs/watcher.sh start generate_game_resource.py --one-time --config jobs/app-tools/config.json --limit 10
   jobs/watcher.sh start create_grammar_example_video_jobs.py --interval 10 --config jobs/app-tools/config.json
 EOF

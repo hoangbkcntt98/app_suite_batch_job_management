@@ -4,6 +4,8 @@ Detailed job behavior:
 
 - [Grammar lesson generator](create_grammar_video_jobs_readme.md)
 - [Grammar example video generator](create_grammar_example_video_jobs_readme.md)
+- [Grammar video Facebook uploader](upload_grammar_videos_to_facebook_readme.md)
+- [Image-from-prompt generator](#image-from-prompt-job)
 - [Manga crawler runner](manga_crawler_jobs_readme.md)
 
 ## Manga crawler job
@@ -265,3 +267,84 @@ Configure per-job AI image settings under
 `job_config.create_grammar_video_jobs.ai.image`. These settings override
 matching `ai.image` values from app-tools; omitted values fall back to app-tools.
 The job passes this merged configuration to `text_to_image()`.
+
+## Grammar video Facebook uploader
+
+`upload_grammar_videos_to_facebook.py` publishes existing
+`grammar_patterns.video_path` files independently of video generation. It
+uploads one eligible video by default, creates an engaging Japanese caption
+with `ai.chat`, and stores `facebook_video_url` on the grammar record. A
+non-empty `facebook_video_id` is the no-repost flag.
+
+```bash
+jobs/app-tools/.venv/bin/python jobs/upload_grammar_videos_to_facebook.py \
+  --config jobs/app-tools/config.json \
+  --limit 1
+```
+
+Use `--retry-failed` only to retry a row marked `failed`; rows left
+`uploading` after an interrupted attempt are skipped to protect against
+duplicate posts. See `upload_grammar_videos_to_facebook_readme.md` for all
+settings and record fields.
+
+## Image-from-prompt job
+
+`generate_image_from_prompt.py` finds rows where `--prompt-col` is non-empty
+and `--image-col` is empty, generates an image through the configured
+`ai.image` provider, uploads it, then saves the resulting URL in `--image-col`.
+It uses `DATABASE_URL` for PostgreSQL host and credentials, or the selected
+config file's `database` connection settings; `--database` selects the target
+database. `--schema` is optional and defaults to `database.schema` in the
+config, the `schema` query parameter in `DATABASE_URL`, or `public`.
+
+OCI is the default provider and requires an object-storage bucket PAR URL:
+
+```bash
+jobs/app-tools/.venv/bin/python jobs/generate_image_from_prompt.py \
+  --database quiz_hub \
+  --schema public \
+  --table questions \
+  --prompt-col image_prompt \
+  --image-col image \
+  --oci-url 'https://objectstorage.example.com/p/REDACTED/n/NAMESPACE/b/BUCKET/o/'
+```
+
+The PAR URL must end in `/o` or `/o/`; a path containing `{filename}` is also
+accepted. Do not save a PAR token in Git. For Google Drive, configure the
+`google` credentials in app-tools, share the destination folder with that
+account, and use its folder ID or folder URL:
+
+```bash
+jobs/app-tools/.venv/bin/python jobs/generate_image_from_prompt.py \
+  --provider google-drive \
+  --drive-url 'https://drive.google.com/drive/folders/FOLDER_ID' \
+  --database quiz_hub \
+  --table questions \
+  --prompt-col image_prompt \
+  --image-col image
+```
+
+`--config` is optional and defaults to the standard app-tools config.
+`--remove-local` defaults to true; pass `--no-remove-local` to keep generated
+files in `jobs/outputs/generated-images`. Run `--usage` or `--help` for the
+complete parameter list.
+
+## Web schedule runner
+
+The Batch Job Management web page records schedules in the database, but a
+persistent scheduler process must claim and run them. On this host, install
+and enable the provided systemd unit:
+
+```bash
+sudo cp deploy/batch-job-scheduler.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now batch-job-scheduler
+```
+
+The service uses `.env`, runs with the app-tools virtual environment, and
+creates rows for every execution in **Execution Telemetry**. Check it with:
+
+```bash
+systemctl status batch-job-scheduler
+journalctl -u batch-job-scheduler -f
+```

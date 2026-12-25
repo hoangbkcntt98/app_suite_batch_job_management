@@ -6,6 +6,26 @@ import styles from "./page.module.css";
 
 const BASE_PATH = "/batch-job-management";
 const apiPath = (path: string) => `${BASE_PATH}${path}`;
+const IMAGE_FROM_PROMPT_SCRIPT = "jobs/generate_image_from_prompt.py";
+const IMAGE_FROM_PROMPT_EXAMPLE_ARGS = [
+  "--schema",
+  "public",
+  "--provider",
+  "oci",
+  "--oci-url",
+  "https://objectstorage.example.com/p/REPLACE_WITH_PAR_TOKEN/n/NAMESPACE/b/BUCKET/o/",
+  "--drive-url",
+  "https://drive.google.com/drive/folders/FOLDER_ID",
+  "--database",
+  "YOUR_DATABASE",
+  "--table",
+  "YOUR_TABLE",
+  "--image-col",
+  "YOUR_IMAGE_COLUMN",
+  "--prompt-col",
+  "YOUR_PROMPT_COLUMN",
+  "--remove-local",
+].join("\n");
 
 type BatchJob = {
   id: string;
@@ -114,6 +134,10 @@ export default function BatchJobManagement() {
   const [logError, setLogError] = useState("");
   const [loadingLogKey, setLoadingLogKey] = useState("");
   const [logTruncated, setLogTruncated] = useState(false);
+  const [usageScript, setUsageScript] = useState("");
+  const [usageText, setUsageText] = useState("");
+  const [usageError, setUsageError] = useState("");
+  const [loadingUsage, setLoadingUsage] = useState(false);
   const [name, setName] = useState("");
   const [scriptPath, setScriptPath] = useState("");
   const [configPath, setConfigPath] = useState("");
@@ -136,6 +160,33 @@ export default function BatchJobManagement() {
       setLoadingScripts(false);
     }
   }, []);
+
+  async function loadUsage(selectedScript: string) {
+    if (!selectedScript) return;
+    setUsageScript(selectedScript);
+    setUsageText("");
+    setUsageError("");
+    setLoadingUsage(true);
+    try {
+      const response = await fetch(apiPath("/api/scripts/usage"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scriptPath: selectedScript }),
+      });
+      const data = await readResponse<{ usage?: string; message?: string }>(response);
+      if (!response.ok) {
+        setUsageError(data.message || "Không tải được usage của file Python.");
+        return;
+      }
+      setUsageText(data.usage || "File không trả về usage.");
+    } catch (error) {
+      setUsageError(
+        error instanceof Error ? error.message : "Không tải được usage của file Python.",
+      );
+    } finally {
+      setLoadingUsage(false);
+    }
+  }
 
   const refresh = useCallback(async () => {
     const auth = await fetch(apiPath("/api/auth"), {
@@ -624,10 +675,39 @@ export default function BatchJobManagement() {
             >
               {loadingScripts ? "Đang tải..." : "Làm mới danh sách Python"}
             </button>
+            <button
+              type="button"
+              className={styles.refreshScripts}
+              disabled={!scriptPath || loadingUsage}
+              onClick={() => void loadUsage(scriptPath)}
+            >
+              {loadingUsage ? "Đang tải usage..." : "Usage"}
+            </button>
+            <button
+              type="button"
+              className={styles.refreshScripts}
+              disabled={scriptPath !== IMAGE_FROM_PROMPT_SCRIPT}
+              title={
+                scriptPath === IMAGE_FROM_PROMPT_SCRIPT
+                  ? "Điền mẫu tất cả tham số của job này."
+                  : "Mẫu tham số hiện có cho generate_image_from_prompt.py."
+              }
+              onClick={() => setArgsText(IMAGE_FROM_PROMPT_EXAMPLE_ARGS)}
+            >
+              Example params
+            </button>
             <small className={styles.hint}>
               Danh sách lấy tự động từ file `.py` trong `jobs/`. Thêm file vào
               thư mục này để đăng ký.
             </small>
+            {scriptPath === IMAGE_FROM_PROMPT_SCRIPT && (
+              <small className={styles.hint}>
+                Mẫu chọn OCI; nếu dùng Google Drive, đổi provider thành
+                `google-drive` và thay `--oci-url` bằng Drive folder URL thật.
+                Config được chọn ở ô Config file, không đặt trong danh sách
+                tham số.
+              </small>
+            )}
             <label>Config file (không bắt buộc)<input value={configPath} onChange={(event) => setConfigPath(event.target.value)} placeholder={overview?.defaultConfigPath || "Mặc định từ cấu hình server"} /></label>
             <small className={styles.hint}>Để trống để dùng config mặc định: `{overview?.defaultConfigPath || "jobs/app-tools/config.json"}`.</small>
             <label className={styles.checkboxLabel}>
@@ -917,6 +997,44 @@ export default function BatchJobManagement() {
                 {logTruncated && <p className={styles.hint}>Hiện 64 KB cuối của log.</p>}
                 <pre className={styles.logOutput}>{logText || "Log trống."}</pre>
               </>
+            )}
+          </section>
+        </div>
+      )}
+
+      {usageScript && (
+        <div
+          className={styles.logOverlay}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setUsageScript("");
+          }}
+        >
+          <section
+            className={styles.logCard}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="usage-viewer-title"
+          >
+            <div className={styles.sectionHead}>
+              <div>
+                <p className={styles.kicker}>PYTHON FILE USAGE</p>
+                <h2 id="usage-viewer-title">{usageScript}</h2>
+              </div>
+              <button
+                className={styles.logButton}
+                onClick={() => setUsageScript("")}
+                autoFocus
+              >
+                Close
+              </button>
+            </div>
+            {loadingUsage ? (
+              <p className={styles.hint}>Đang chạy `--help`...</p>
+            ) : usageError ? (
+              <p className={styles.error}>{usageError}</p>
+            ) : (
+              <pre className={styles.logOutput}>{usageText || "Usage trống."}</pre>
             )}
           </section>
         </div>
