@@ -153,9 +153,12 @@ def database_connection(
         if parsed.scheme not in ("postgres", "postgresql") or not parsed.netloc:
             raise ValueError("DATABASE_URL must be a PostgreSQL URL")
         query = dict(parse_qsl(parsed.query, keep_blank_values=True))
-    configured_schema = schema_override or database_settings.get("schema") or query.pop(
-        "schema", None
-    ) or "public"
+    # schema is an application setting, not a libpq connection parameter.
+    # Always remove it, even when --schema or config supplies the final value.
+    url_schema = query.pop("schema", None)
+    configured_schema = (
+        schema_override or database_settings.get("schema") or url_schema or "public"
+    )
     if not isinstance(configured_schema, str):
         raise ValueError("Database schema must be a string")
 

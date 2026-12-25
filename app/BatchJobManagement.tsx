@@ -2,8 +2,16 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import PythonArgsEditor from "./PythonArgsEditor";
 import ScriptExplorer from "./ScriptExplorer";
-import { formArgs, getJobExample } from "./lib/jobExamples";
+import {
+  argsFromRows,
+  argsToRows,
+  emptyArgRow,
+  exampleArgRows,
+  getJobExample,
+  type PythonArgRow,
+} from "./lib/jobExamples";
 import styles from "./page.module.css";
 
 const BASE_PATH = "/batch-job-management";
@@ -123,8 +131,7 @@ export default function BatchJobManagement() {
   const [name, setName] = useState("");
   const [scriptPath, setScriptPath] = useState("");
   const [configPath, setConfigPath] = useState("");
-  const [argsText, setArgsText] = useState("");
-  const [fromExample, setFromExample] = useState(false);
+  const [argRows, setArgRows] = useState<PythonArgRow[]>([]);
   const example = getJobExample(scriptPath);
   const [runOnce, setRunOnce] = useState(false);
   const [intervalSeconds, setIntervalSeconds] = useState<number | "">(300);
@@ -312,7 +319,7 @@ export default function BatchJobManagement() {
           configPath,
           runOnce,
           intervalSeconds: runOnce ? null : intervalSeconds,
-          args: formArgs(argsText, fromExample),
+          args: argsFromRows(argRows),
         }),
       });
       const data = await readResponse<{ message?: string }>(response);
@@ -323,8 +330,7 @@ export default function BatchJobManagement() {
       setName("");
       setScriptPath("");
       setConfigPath("");
-      setArgsText("");
-      setFromExample(false);
+      setArgRows([]);
       setRunOnce(false);
       setIntervalSeconds(300);
       setEditingJobId(null);
@@ -386,8 +392,7 @@ export default function BatchJobManagement() {
     setName(job.name);
     setScriptPath(job.script_path);
     setConfigPath(job.config_path);
-    setArgsText(argsArray(job.args).join("\n"));
-    setFromExample(false);
+    setArgRows(argsToRows(argsArray(job.args), job.script_path));
     setRunOnce(job.run_once);
     setIntervalSeconds(job.interval_seconds ?? "");
     setMessage("Chỉnh sửa chỉ khả dụng khi job paused và không có run đang chạy.");
@@ -399,8 +404,7 @@ export default function BatchJobManagement() {
     setName("");
     setScriptPath("");
     setConfigPath("");
-    setArgsText("");
-    setFromExample(false);
+    setArgRows([]);
     setRunOnce(false);
     setIntervalSeconds(300);
     setMessage("");
@@ -642,10 +646,7 @@ export default function BatchJobManagement() {
               onSelect={(path) => {
                 if (path === scriptPath) return;
                 setScriptPath(path);
-                if (fromExample) {
-                  setArgsText("");
-                  setFromExample(false);
-                }
+                setArgRows([]);
               }}
             />
             <button
@@ -679,8 +680,7 @@ export default function BatchJobManagement() {
               title="Điền mẫu tham số của job đang chọn."
               onClick={() => {
                 if (!example) return;
-                setArgsText(example.lines.join("\n"));
-                setFromExample(true);
+                setArgRows(exampleArgRows(example));
               }}
             >
               Example params
@@ -721,9 +721,13 @@ export default function BatchJobManagement() {
               </label>
               <p>{runOnce ? "Job chạy một lần ngay sau khi lưu." : <>Run đầu tiên sau interval.<br />Giới hạn: 10 giây – 30 ngày.</>}</p>
             </div>
-            <label>Tham số Python (không bắt buộc)<textarea value={argsText} onChange={(event) => setArgsText(event.target.value)} placeholder={"--step\n2\n--force"} rows={5} /></label>
-            <small className={styles.hint}>Mỗi dòng là một argument riêng: `--step` ở dòng riêng, `2` ở dòng kế. Runner tự thêm `--config &lt;file&gt;`.</small>
-            {fromExample && <small className={styles.hint}>Dòng mẫu bắt đầu bằng <code># </code> không được gửi. Bỏ dấu chú thích để bật tùy chọn. {example?.hint}</small>}
+            <PythonArgsEditor
+              rows={argRows}
+              onChange={setArgRows}
+              onAdd={() => setArgRows(rows => [...rows, emptyArgRow()])}
+            />
+            <small className={styles.hint}>Value trống sẽ bỏ tham số để job dùng default. Tham số bật/tắt nhận `true` hoặc `false`. Runner tự thêm `--config &lt;file&gt;`.</small>
+            {example?.hint && <small className={styles.hint}>{example.hint}</small>}
             {editingJobId && <button type="button" className={styles.cancelEdit} onClick={cancelEdit}>Hủy sửa</button>}
             <button className={styles.primary} disabled={busy}>{busy ? "Đang lưu..." : editingJobId ? "Lưu thay đổi" : "Lưu schedule"}<span>↗</span></button>
           </form>

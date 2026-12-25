@@ -2,10 +2,11 @@
 
 On the schedule form, select a job and click **Usage** for its CLI help
 (`--help` or `--usage` on the command line). **Example params** fills the
-Python arguments field without running the job. Replace example IDs, paths,
-and URLs before saving. In a generated example, lines starting with `# ` are
-inactive; remove the prefix to enable an option. Set the config file in its
-own field: the scheduler supplies `--config`.
+Python key-value rows without running the job. It fills keys only; enter each
+required value before saving. Empty values are omitted so the job uses its
+default. Boolean options accept `true` or `false`. Use **Thêm tham số** to add
+a row and **×** to remove one. Set the config file in its own field: the
+scheduler supplies `--config`.
 
 Register runnable job entrypoints and their argument templates in
 `app/lib/jobExamples.ts`. Do not register schedulers, tests or helper modules:

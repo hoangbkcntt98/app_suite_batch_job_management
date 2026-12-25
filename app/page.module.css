@@ -72,6 +72,16 @@
 .fileEntry[aria-pressed="true"] { background: #e6f3d7; box-shadow: inset 3px 0 #658944; font-weight: 700; }
 .folder > summary:focus-visible, .fileEntry:focus-visible { outline: 2px solid #658944; outline-offset: -2px; }
 .selectedPath { margin-top: 5px; color: #58675c; font-size: 11px; overflow-wrap: anywhere; }
+.argsEditor { min-width: 0; margin: 0; padding: 0; border: 0; }
+.argsEditor legend { margin-bottom: 6px; padding: 0; color: #58675c; font-size: 11px; font-weight: 700; }
+.argsRows { display: grid; gap: 7px; }
+.argsHeading, .argsRow { display: grid; grid-template-columns: minmax(110px, .85fr) minmax(120px, 1.15fr) 30px; gap: 7px; align-items: center; }
+.argsHeading { color: #7b887e; font-family: monospace; font-size: 9px; font-weight: 700; }
+.argsRow input { min-width: 0; font-family: monospace; }
+.removeArg { width: 30px; min-height: 40px; padding: 0; border: 1px solid #e4b8a9; border-radius: 7px; background: #fff7f3; color: #a24a36; cursor: pointer; font-size: 20px; line-height: 1; }
+.removeArg:hover { background: #ffede5; }
+.addArg { justify-self: start; margin-top: 8px; padding: 6px 9px; border: 1px solid #cbd5c7; border-radius: 6px; background: #f7faf4; color: #526b3f; cursor: pointer; font: inherit; font-size: 10px; font-weight: 700; }
+.argsEmpty { margin: 0; padding: 12px; border: 1px dashed #cfd7cb; border-radius: 8px; color: #7b887e; font-size: 11px; }
 .formSplit { display: grid; grid-template-columns: 1fr 1.1fr; align-items: end; gap: 10px; }
 .formSplit p, .hint { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .primary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--ink); color: white; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }
