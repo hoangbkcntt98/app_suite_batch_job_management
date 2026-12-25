@@ -2,30 +2,12 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import ScriptExplorer from "./ScriptExplorer";
+import { formArgs, getJobExample } from "./lib/jobExamples";
 import styles from "./page.module.css";
 
 const BASE_PATH = "/batch-job-management";
 const apiPath = (path: string) => `${BASE_PATH}${path}`;
-const IMAGE_FROM_PROMPT_SCRIPT = "jobs/generate_image_from_prompt.py";
-const IMAGE_FROM_PROMPT_EXAMPLE_ARGS = [
-  "--schema",
-  "public",
-  "--provider",
-  "oci",
-  "--oci-url",
-  "https://objectstorage.example.com/p/REPLACE_WITH_PAR_TOKEN/n/NAMESPACE/b/BUCKET/o/",
-  "--drive-url",
-  "https://drive.google.com/drive/folders/FOLDER_ID",
-  "--database",
-  "YOUR_DATABASE",
-  "--table",
-  "YOUR_TABLE",
-  "--image-col",
-  "YOUR_IMAGE_COLUMN",
-  "--prompt-col",
-  "YOUR_PROMPT_COLUMN",
-  "--remove-local",
-].join("\n");
 
 type BatchJob = {
   id: string;
@@ -142,6 +124,8 @@ export default function BatchJobManagement() {
   const [scriptPath, setScriptPath] = useState("");
   const [configPath, setConfigPath] = useState("");
   const [argsText, setArgsText] = useState("");
+  const [fromExample, setFromExample] = useState(false);
+  const example = getJobExample(scriptPath);
   const [runOnce, setRunOnce] = useState(false);
   const [intervalSeconds, setIntervalSeconds] = useState<number | "">(300);
   const refreshInProgress = useRef(false);
@@ -307,6 +291,10 @@ export default function BatchJobManagement() {
 
   async function createJob(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!scriptPath) {
+      setMessage("Chọn file Python trong cây thư mục trước khi lưu.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -324,7 +312,7 @@ export default function BatchJobManagement() {
           configPath,
           runOnce,
           intervalSeconds: runOnce ? null : intervalSeconds,
-          args: argsText.split("\n").map((arg) => arg.trim()).filter(Boolean),
+          args: formArgs(argsText, fromExample),
         }),
       });
       const data = await readResponse<{ message?: string }>(response);
@@ -336,6 +324,7 @@ export default function BatchJobManagement() {
       setScriptPath("");
       setConfigPath("");
       setArgsText("");
+      setFromExample(false);
       setRunOnce(false);
       setIntervalSeconds(300);
       setEditingJobId(null);
@@ -398,6 +387,7 @@ export default function BatchJobManagement() {
     setScriptPath(job.script_path);
     setConfigPath(job.config_path);
     setArgsText(argsArray(job.args).join("\n"));
+    setFromExample(false);
     setRunOnce(job.run_once);
     setIntervalSeconds(job.interval_seconds ?? "");
     setMessage("Chỉnh sửa chỉ khả dụng khi job paused và không có run đang chạy.");
@@ -410,6 +400,7 @@ export default function BatchJobManagement() {
     setScriptPath("");
     setConfigPath("");
     setArgsText("");
+    setFromExample(false);
     setRunOnce(false);
     setIntervalSeconds(300);
     setMessage("");
@@ -643,22 +634,20 @@ export default function BatchJobManagement() {
           </div>
           <form className={styles.form} onSubmit={createJob}>
             <label>Tên job (bắt buộc)<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nightly catalog refresh" required maxLength={100} /></label>
-            <label>
-              Python file (bắt buộc)
-              <select
-                value={scriptPath}
-                onChange={(event) => setScriptPath(event.target.value)}
-                required
-              >
-                <option value="">Chọn Python file đã đăng ký</option>
-                {scriptPath && !pythonScripts.includes(scriptPath) && (
-                  <option value={scriptPath}>{scriptPath} (job hiện tại)</option>
-                )}
-                {pythonScripts.map((script) => (
-                  <option value={script} key={script}>{script}</option>
-                ))}
-              </select>
-            </label>
+            <ScriptExplorer
+              key={editingJobId ?? "new"}
+              scripts={pythonScripts}
+              value={scriptPath}
+              loading={loadingScripts}
+              onSelect={(path) => {
+                if (path === scriptPath) return;
+                setScriptPath(path);
+                if (fromExample) {
+                  setArgsText("");
+                  setFromExample(false);
+                }
+              }}
+            />
             <button
               type="button"
               className={styles.refreshScripts}
@@ -678,7 +667,7 @@ export default function BatchJobManagement() {
             <button
               type="button"
               className={styles.refreshScripts}
-              disabled={!scriptPath || loadingUsage}
+              disabled={!example || loadingUsage}
               onClick={() => void loadUsage(scriptPath)}
             >
               {loadingUsage ? "Đang tải usage..." : "Usage"}
@@ -686,13 +675,13 @@ export default function BatchJobManagement() {
             <button
               type="button"
               className={styles.refreshScripts}
-              disabled={scriptPath !== IMAGE_FROM_PROMPT_SCRIPT}
-              title={
-                scriptPath === IMAGE_FROM_PROMPT_SCRIPT
-                  ? "Điền mẫu tất cả tham số của job này."
-                  : "Mẫu tham số hiện có cho generate_image_from_prompt.py."
-              }
-              onClick={() => setArgsText(IMAGE_FROM_PROMPT_EXAMPLE_ARGS)}
+              disabled={!example}
+              title="Điền mẫu tham số của job đang chọn."
+              onClick={() => {
+                if (!example) return;
+                setArgsText(example.lines.join("\n"));
+                setFromExample(true);
+              }}
             >
               Example params
             </button>
@@ -700,13 +689,8 @@ export default function BatchJobManagement() {
               Danh sách lấy tự động từ file `.py` trong `jobs/`. Thêm file vào
               thư mục này để đăng ký.
             </small>
-            {scriptPath === IMAGE_FROM_PROMPT_SCRIPT && (
-              <small className={styles.hint}>
-                Mẫu chọn OCI; nếu dùng Google Drive, đổi provider thành
-                `google-drive` và thay `--oci-url` bằng Drive folder URL thật.
-                Config được chọn ở ô Config file, không đặt trong danh sách
-                tham số.
-              </small>
+            {scriptPath && !example && (
+              <small className={styles.hint}>File này chưa đăng ký Usage và Example params.</small>
             )}
             <label>Config file (không bắt buộc)<input value={configPath} onChange={(event) => setConfigPath(event.target.value)} placeholder={overview?.defaultConfigPath || "Mặc định từ cấu hình server"} /></label>
             <small className={styles.hint}>Để trống để dùng config mặc định: `{overview?.defaultConfigPath || "jobs/app-tools/config.json"}`.</small>
@@ -739,6 +723,7 @@ export default function BatchJobManagement() {
             </div>
             <label>Tham số Python (không bắt buộc)<textarea value={argsText} onChange={(event) => setArgsText(event.target.value)} placeholder={"--step\n2\n--force"} rows={5} /></label>
             <small className={styles.hint}>Mỗi dòng là một argument riêng: `--step` ở dòng riêng, `2` ở dòng kế. Runner tự thêm `--config &lt;file&gt;`.</small>
+            {fromExample && <small className={styles.hint}>Dòng mẫu bắt đầu bằng <code># </code> không được gửi. Bỏ dấu chú thích để bật tùy chọn. {example?.hint}</small>}
             {editingJobId && <button type="button" className={styles.cancelEdit} onClick={cancelEdit}>Hủy sửa</button>}
             <button className={styles.primary} disabled={busy}>{busy ? "Đang lưu..." : editingJobId ? "Lưu thay đổi" : "Lưu schedule"}<span>↗</span></button>
           </form>

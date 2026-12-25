@@ -31,6 +31,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Generate WordCreator videos for every Kanji source in Anki."
     )
+    parser.add_argument("--usage", action="help", help="Show usage and exit.")
     parser.add_argument("--config", default=None, help="app-tools config JSON.")
     parser.add_argument("--duration", type=float, help="Override video duration.")
     parser.add_argument("--fps", type=int, help="Override video FPS.")

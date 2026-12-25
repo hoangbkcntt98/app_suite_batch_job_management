@@ -61,6 +61,17 @@
 .form input:focus, .form textarea:focus, .form select:focus, .login input:focus { border-color: #799b5c; box-shadow: 0 0 0 3px #799b5c20; }
 .refreshScripts { justify-self: start; padding: 0; border: 0; background: transparent; color: #526b3f; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
 .refreshScripts:disabled { opacity: .55; cursor: wait; }
+.explorer { min-width: 0; margin: 0; padding: 0; border: 0; }
+.explorer legend { margin-bottom: 6px; padding: 0; color: #58675c; font-size: 11px; font-weight: 700; }
+.explorerPane { max-height: 260px; overflow: auto; padding: 7px; border: 1px solid var(--line); border-radius: 8px; background: white; font: 12px/1.5 monospace; }
+.explorerPane p { margin: 5px; color: #58675c; }
+.folder > summary { padding: 4px 6px; border-radius: 4px; color: #405e45; font-weight: 700; cursor: pointer; }
+.folder ul { margin: 0 0 0 10px; padding: 0 0 0 10px; border-left: 1px solid var(--line); list-style: none; }
+.fileEntry { display: block; width: 100%; padding: 4px 8px; border: 0; border-radius: 4px; background: transparent; color: var(--ink); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.folder > summary:hover, .fileEntry:hover { background: #f1f5ed; }
+.fileEntry[aria-pressed="true"] { background: #e6f3d7; box-shadow: inset 3px 0 #658944; font-weight: 700; }
+.folder > summary:focus-visible, .fileEntry:focus-visible { outline: 2px solid #658944; outline-offset: -2px; }
+.selectedPath { margin-top: 5px; color: #58675c; font-size: 11px; overflow-wrap: anywhere; }
 .formSplit { display: grid; grid-template-columns: 1fr 1.1fr; align-items: end; gap: 10px; }
 .formSplit p, .hint { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .primary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--ink); color: white; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }

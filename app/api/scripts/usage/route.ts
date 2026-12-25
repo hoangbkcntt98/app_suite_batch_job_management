@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
+import { getJobExample } from "../../../lib/jobExamples";
 import {
   hasBatchJobAccess,
   validateScriptPath,
@@ -22,6 +23,8 @@ export async function POST(request: NextRequest) {
   try {
     if (!body || typeof body !== "object") throw new Error("Invalid usage request.");
     const scriptPath = validateScriptPath(body.scriptPath);
+    // Non-job modules (notably the scheduler) may ignore --help and start work.
+    if (!getJobExample(scriptPath)) throw new Error("File này chưa đăng ký Usage.");
     const configuredPython = process.env.BATCH_JOB_PYTHON?.trim() ||
       "jobs/app-tools/.venv/bin/python";
     const python = path.isAbsolute(configuredPython)

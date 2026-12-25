@@ -674,6 +674,7 @@ Constraints:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Create 20-second vertical videos for grammar examples.")
+    parser.add_argument("--usage", action="help", help="Show usage and exit.")
     parser.add_argument("--config", help="Config JSON; defaults to COMMON_TOOLS_CONFIG or jobs/app-tools/config.json")
     parser.add_argument("--schema", help="PostgreSQL schema; defaults to grammar video job schema")
     parser.add_argument("--pattern-id", type=int, help="Generate examples for one grammar pattern")

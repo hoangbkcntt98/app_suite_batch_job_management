@@ -57,6 +57,7 @@ def build_parser(
     parser = argparse.ArgumentParser(
         description="Run manga crawler using registered site config or JSON config."
     )
+    parser.add_argument("--usage", action="help", help="Show usage and exit.")
     parser.add_argument(
         "--env-file",
         default=default_env_file or env.get("MANGA_CRAWLER_ENV_FILE", str(DEFAULT_ENV_FILE)),

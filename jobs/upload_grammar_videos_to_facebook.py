@@ -364,6 +364,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Upload generated grammar videos to Facebook."
     )
+    parser.add_argument("--usage", action="help", help="Show usage and exit.")
     parser.add_argument(
         "--config",
         help="Config JSON; defaults to COMMON_TOOLS_CONFIG or jobs/app-tools/config.json.",

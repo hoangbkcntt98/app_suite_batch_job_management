@@ -10,7 +10,8 @@ RUN npm ci
 
 COPY . .
 RUN python3 -m venv jobs/app-tools/.venv \
-  && jobs/app-tools/.venv/bin/pip install --no-cache-dir -r jobs/app-tools/python/requirements.txt
+  && jobs/app-tools/.venv/bin/pip install --no-cache-dir \
+    -r jobs/app-tools/python/requirements.txt -r jobs/requirements/manga_crawler_requirements.txt
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build?schema=app_suite npm run build
 
 ENV NODE_ENV=production

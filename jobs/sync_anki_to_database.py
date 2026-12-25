@@ -186,6 +186,7 @@ def sync_table(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--usage", action="help", help="Show usage and exit.")
     parser.add_argument("--config", help="Common tools JSON config")
     args = parser.parse_args()
     load_dotenv()

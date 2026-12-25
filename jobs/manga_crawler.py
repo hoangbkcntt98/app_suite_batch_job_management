@@ -1055,6 +1055,7 @@ def crawl_library(conn, config, manga_id=None, max_chapters=None, crawl_images=F
 
 def parse_args():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--usage", action="help", help="Show usage and exit.")
     config_group = parser.add_mutually_exclusive_group(required=True)
     config_group.add_argument("--config", help="Path to crawler JSON config")
     config_group.add_argument("--site-key", help="Load crawler JSON config from crawler_sites")

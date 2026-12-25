@@ -401,6 +401,7 @@ class WordCreatorJob:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate WordCreator quiz videos.")
+    parser.add_argument("--usage", action="help", help="Show usage and exit.")
     parser.add_argument("--config", default=None, help="app-tools config JSON.")
     parser.add_argument("--source", action="append", required=True, help="Kanji source; repeat for multiple.")
     parser.add_argument("--duration", type=float, default=10)

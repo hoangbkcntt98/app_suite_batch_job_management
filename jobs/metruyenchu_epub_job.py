@@ -420,6 +420,7 @@ def slug(value: str) -> str:
 def main() -> int:
     load_dotenv()
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--usage", action="help", help="Show usage and exit.")
     parser.add_argument("--config", help="Accepted for batch scheduler compatibility.")
     parser.add_argument("--url", default=DEFAULT_URL, help="Novel page or chapter URL.")
     parser.add_argument("--max-chapters", type=int, default=0, help="0 means follow next links until end.")

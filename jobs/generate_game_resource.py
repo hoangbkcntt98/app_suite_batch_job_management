@@ -332,6 +332,7 @@ class GameResourceJob:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate missing Japanese Lab game resources.")
+    parser.add_argument("--usage", action="help", help="Show usage and exit.")
     parser.add_argument("--config", help="app-tools config JSON.")
     parser.add_argument("--limit", type=int, help="Process at most this many resources.")
     parser.add_argument("--setup-only", action="store_true", help="Create table and exit without AI calls.")

@@ -59,6 +59,7 @@ def nonnegative(value: str) -> int:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--usage", action="help", help="Show usage and exit.")
     parser.add_argument("--config", help="Batch scheduler JSON configuration path")
     parser.add_argument("-n", type=positive, default=10, help="New questions per eligible topic/cert (default: 10)")
     parser.add_argument("-limit", type=nonnegative, default=1000,
