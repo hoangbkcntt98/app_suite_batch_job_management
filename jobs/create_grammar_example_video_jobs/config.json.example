@@ -1,0 +1,109 @@
+{
+  "inherit_app_tools": false,
+  "database": {
+    "driver": "postgresql",
+    "host": "localhost",
+    "port": 5432,
+    "dbname": "YOUR_DATABASE",
+    "user": "YOUR_USER",
+    "password": "YOUR_PASSWORD",
+    "min_size": 1,
+    "max_size": 10
+  },
+  "ai": {
+    "chat": {
+      "base_url": "https://your-chat-api.example/v1",
+      "endpoint": "/chat/completions",
+      "model": "YOUR_CHAT_MODEL",
+      "api_key": "",
+      "api_key_header": "Authorization",
+      "auth_scheme": "Bearer",
+      "timeout_seconds": 120
+    },
+    "image": {
+      "base_url": "https://your-image-api.example/v1",
+      "endpoint": "/images/generations",
+      "method": "POST",
+      "model": "YOUR_IMAGE_MODEL",
+      "model_field": "model",
+      "prompt_field": "prompt",
+      "base64_response_field": "b64_json",
+      "url_response_field": "url",
+      "data_field": "data",
+      "api_key": "",
+      "api_key_header": "Authorization",
+      "auth_scheme": "Bearer",
+      "timeout_seconds": 120,
+      "request_options": {
+        "size": "1024x1024",
+        "response_format": "b64_json"
+      }
+    },
+    "video": {
+      "base_url": "https://your-video-api.example/v1",
+      "endpoint": "/videos",
+      "method": "POST",
+      "model": "YOUR_VIDEO_MODEL",
+      "api_key": "",
+      "api_key_header": "Authorization",
+      "auth_scheme": "Bearer",
+      "timeout_seconds": 120,
+      "status_endpoint": "/videos/{task_id}",
+      "task_id_field": "id",
+      "status_field": "status",
+      "success_values": [
+        "succeeded",
+        "completed"
+      ],
+      "failure_values": [
+        "failed",
+        "error"
+      ],
+      "poll_interval_seconds": 5,
+      "poll_timeout_seconds": 900,
+      "request_options": {
+        "duration": 5
+      }
+    },
+    "audio": {
+      "base_url": "https://your-audio-api.example/v1",
+      "endpoint": "/audio/speech",
+      "method": "POST",
+      "model": "YOUR_AUDIO_MODEL",
+      "model_field": "model",
+      "text_field": "input",
+      "api_key": "",
+      "api_key_header": "Authorization",
+      "auth_scheme": "Bearer",
+      "timeout_seconds": 120,
+      "response_type": "bytes",
+      "base64_response_field": "audio",
+      "request_options": {
+        "voice": "YOUR_VOICE",
+        "response_format": "mp3"
+      }
+    }
+  },
+  "logger": {
+    "level": "INFO",
+    "file": "/absolute/path/to/jobs/logs/create_grammar_example_video_jobs.log",
+    "console": true,
+    "propagate": false,
+    "format": "%(asctime)s %(levelname)s %(name)s: %(message)s"
+  },
+  "job_config": {
+    "create_grammar_example_video_jobs": {
+      "database": {
+        "schema": "app_suite"
+      },
+      "paths": {
+        "dataDir": "jobs/data/example",
+        "outputDir": "jobs/outputs/example",
+        "runLogDir": "jobs/logs/example"
+      },
+      "audio_extension": "mp3",
+      "ffmpeg_bin": "ffmpeg",
+      "max_retries": 3
+    }
+  }
+}

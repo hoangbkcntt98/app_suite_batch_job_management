@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import PythonArgsEditor from "./PythonArgsEditor";
+import { packageConfigPath } from "./lib/jobLayout";
 import ScriptExplorer from "./ScriptExplorer";
 import {
   argsFromRows,
@@ -143,6 +144,7 @@ export default function BatchJobManagement() {
   const [configPath, setConfigPath] = useState("");
   const [argRows, setArgRows] = useState<PythonArgRow[]>([]);
   const example = getJobExample(scriptPath);
+  const defaultConfig = packageConfigPath(scriptPath) ?? overview?.defaultConfigPath;
   const [runOnce, setRunOnce] = useState(false);
   const [intervalSeconds, setIntervalSeconds] = useState<number | "">(300);
   const refreshInProgress = useRef(false);
@@ -702,14 +704,13 @@ export default function BatchJobManagement() {
               </button>
             </div>
             <small className={styles.hint}>
-              Danh sách lấy tự động từ file `.py` trong `jobs/`. Thêm file vào
-              thư mục này để đăng ký.
+              Mỗi job nằm ở <code>jobs/&lt;tên&gt;/&lt;tên&gt;.py</code>. Thêm thư mục job rồi làm mới danh sách.
             </small>
             {scriptPath && !example && (
               <small className={styles.hint}>File này chưa đăng ký Usage và Example params.</small>
             )}
-            <label>Config file (không bắt buộc)<input value={configPath} onChange={(event) => setConfigPath(event.target.value)} placeholder={overview?.defaultConfigPath || "Mặc định từ cấu hình server"} /></label>
-            <small className={styles.hint}>Để trống để dùng config mặc định: `{overview?.defaultConfigPath || "jobs/app-tools/config.json"}`.</small>
+            <label>Config file (không bắt buộc)<input value={configPath} onChange={(event) => setConfigPath(event.target.value)} placeholder={defaultConfig || "config.json cạnh file Python"} /></label>
+            <small className={styles.hint}>Để trống để dùng {scriptPath ? <code>{defaultConfig}</code> : "config.json của job đã chọn"}.</small>
             <label className={styles.checkboxLabel}>
               <input
                 type="checkbox"
@@ -758,7 +759,7 @@ export default function BatchJobManagement() {
               onChange={setArgRows}
               onAdd={() => setArgRows(rows => [...rows, emptyArgRow()])}
             />
-            <small className={styles.hint}>Value trống sẽ bỏ tham số để job dùng default. Tham số bật/tắt nhận `true` hoặc `false`. Runner tự thêm `--config &lt;file&gt;`.</small>
+            <small className={styles.hint}>Value trống sẽ bỏ tham số để job dùng default. Tham số bật/tắt nhận `true` hoặc `false`. Không nhập --config ở đây.</small>
             {example?.hint && <small className={styles.hint}>{example.hint}</small>}
             {editingJobId && <button type="button" className={styles.cancelEdit} onClick={cancelEdit}>Hủy sửa</button>}
             <button className={styles.primary} disabled={busy}>{busy ? "Đang lưu..." : editingJobId ? "Lưu thay đổi" : "Lưu schedule"}<span>↗</span></button>

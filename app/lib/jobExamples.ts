@@ -25,51 +25,52 @@ const crawlerParams = [
 const crawlerHint = "Config file được truyền riêng, không nhập --site-key cùng lúc. --reset=true sẽ xóa toàn bộ dữ liệu crawler.";
 
 const examples = new Map<string, JobExample>([
-  ["jobs/create-question-banks.py", {
+  ["jobs/create-question-banks/create-question-banks.py", {
     params: [param("-n", "10"), param("-limit", "1000"), param("-topic"), param("-cert"),
       param("-section"), param("-ai_base_url"), param("-ai_api_key")],
     hint: "Nên đặt API key trong config, không lưu khóa thật vào lịch chạy.",
   }],
-  ["jobs/create_all_word_creator_jobs.py", {
-    params: [param("--duration"), param("--fps"), flag("--fixed-fps"), param("--step", "1")],
+  ["jobs/create_all_word_creator_jobs/create_all_word_creator_jobs.py", {
+    params: [param("--duration"), param("--fps"), flag("--fixed-fps", "false", "--no-fixed-fps"),
+      param("--step"), param("--schema")],
   }],
-  ["jobs/create_grammar_example_video_jobs.py", {
+  ["jobs/create_grammar_example_video_jobs/create_grammar_example_video_jobs.py", {
     params: [param("--schema"), param("--pattern-id"), param("--example-id"), param("--limit"),
       param("--step", "1"), flag("--force")],
   }],
-  ["jobs/create_grammar_video_jobs.py", {
+  ["jobs/create_grammar_video_jobs/create_grammar_video_jobs.py", {
     params: [param("--schema"), param("--pattern-id"), flag("--force"), flag("--sync-example"),
       flag("--generate_content"), param("--facebook"), param("--youtube"), flag("--verbose")],
     hint: "--facebook và --youtube nhận JSON. --generate_content=true cần --pattern-id.",
   }],
-  ["jobs/create_word_creator_jobs.py", {
+  ["jobs/create_word_creator_jobs/create_word_creator_jobs.py", {
     params: [param("--source", undefined, true), param("--duration", "10"), param("--fps", "25"),
-      flag("--fixed-fps")],
+      flag("--fixed-fps"), param("--anki-schema")],
   }],
-  ["jobs/generate_game_resource.py", {
+  ["jobs/generate_game_resource/generate_game_resource.py", {
     params: [param("--limit"), flag("--setup-only")],
   }],
-  ["jobs/generate_image_from_prompt.py", {
+  ["jobs/generate_image_from_prompt/generate_image_from_prompt.py", {
     params: [param("--schema"), param("--provider", "oci"), param("--oci-url"), param("--drive-url"),
       param("--database", undefined, true), param("--table", undefined, true),
       param("--image-col", undefined, true), param("--prompt-col", undefined, true),
       flag("--remove-local", "true", "--no-remove-local")],
     hint: "OCI cần --oci-url; Google Drive cần --provider=google-drive và --drive-url. --remove-local=false giữ ảnh local.",
   }],
-  ["jobs/manga_crawler.py", { params: crawlerParams, hint: crawlerHint }],
-  ["jobs/manga_crawler_jobs.py", {
+  ["jobs/manga_crawler/manga_crawler.py", { params: crawlerParams, hint: crawlerHint }],
+  ["jobs/manga_crawler_jobs/manga_crawler_jobs.py", {
     params: [param("--env-file"), param("--python-bin"), param("--log-file"), ...crawlerParams],
     hint: crawlerHint,
   }],
-  ["jobs/metruyenchu_epub_job.py", {
+  ["jobs/metruyenchu_epub_job/metruyenchu_epub_job.py", {
     params: [param("--url"), param("--max-chapters", "0"), param("--delay", "0.5"),
       param("--request-timeout", "90"), param("--output-dir", "jobs/outputs/ebooks"),
       flag("--epub"), flag("--super-translate")],
   }],
-  ["jobs/sync_anki_to_database.py", {
+  ["jobs/sync_anki_to_database/sync_anki_to_database.py", {
     params: [], hint: "Job chỉ nhận --config từ ô Config file.",
   }],
-  ["jobs/upload_grammar_videos_to_facebook.py", {
+  ["jobs/upload_grammar_videos_to_facebook/upload_grammar_videos_to_facebook.py", {
     params: [param("--schema"), param("--limit", "1"), flag("--retry-failed"), flag("--verbose")],
   }],
 ]);

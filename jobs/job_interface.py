@@ -3,10 +3,39 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Any
 
 _SCHEMA_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_$-]*$")
 
+
+def _merge(base: dict[str, Any], overrides: dict[str, Any]) -> dict[str, Any]:
+    result = dict(base)
+    for key, value in overrides.items():
+        if isinstance(result.get(key), dict) and isinstance(value, dict):
+            result[key] = _merge(result[key], value)
+        else:
+            result[key] = value
+    return result
+
+def load_job_config(entrypoint: str, override: str | Path | None = None) -> dict[str, Any]:
+    """Load sibling config.json regardless of cwd; explicit --config wins."""
+    def read(path: Path) -> dict:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Cannot load job config {path}: {exc}") from exc
+        if not isinstance(data, dict):
+            raise ValueError(f"Expected JSON object in {path}")
+        return data
+
+    path = Path(override).expanduser().resolve() if override else Path(entrypoint).resolve().with_name("config.json")
+    local = read(path)
+    if local.pop("inherit_app_tools", False) is True:
+        # Shared credentials and logger paths remain relative to app-tools.
+        shared = Path(__file__).resolve().parent / "app-tools" / "config.json"
+        return {**_merge(read(shared), local), "_config_path": str(shared)}
+    return {**local, "_config_path": str(path)}
 
 def runs_table(schema: str) -> str:
     """Return safely quoted runs table for configured PostgreSQL schema."""
@@ -151,24 +180,15 @@ def get_job_setting(
 
 def get_effective_job_config(config: dict[str, Any], job_id: str) -> dict[str, Any]:
     """Merge this job's tool overrides into shared app-tools settings."""
-    def merge(base: dict[str, Any], overrides: dict[str, Any]) -> dict[str, Any]:
-        result = dict(base)
-        for key, value in overrides.items():
-            if isinstance(result.get(key), dict) and isinstance(value, dict):
-                result[key] = merge(result[key], value)
-            else:
-                result[key] = value
-        return result
-
     effective = dict(config)
     for section, overrides in job_settings(config, job_id).items():
         base = effective.get(section)
         if isinstance(base, dict) and isinstance(overrides, dict):
-            effective[section] = merge(base, overrides)
+            effective[section] = _merge(base, overrides)
         elif section == "image" and isinstance(overrides, dict):
             ai = effective.get("ai")
             ai = dict(ai) if isinstance(ai, dict) else {}
             image = ai.get("image")
-            ai["image"] = merge(image if isinstance(image, dict) else {}, overrides)
+            ai["image"] = _merge(image if isinstance(image, dict) else {}, overrides)
             effective["ai"] = ai
     return effective

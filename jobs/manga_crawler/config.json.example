@@ -1,0 +1,36 @@
+{
+  "inherit_app_tools": false,
+  "site_key": "example",
+  "base_url": "https://example.invalid",
+  "list": {
+    "url": "https://example.invalid/titles",
+    "item_selector": ".title",
+    "title": {
+      "selector": "a",
+      "text": true
+    },
+    "href": {
+      "selector": "a",
+      "attr": "href",
+      "absolute_url": true
+    },
+    "image": {
+      "selector": "img",
+      "attr": "src"
+    }
+  },
+  "detail": {
+    "chapters": {
+      "link_selector": "a.chapter",
+      "title_sources": [
+        {
+          "target": "link",
+          "text": true
+        }
+      ]
+    }
+  },
+  "reader": {
+    "image_selector": ".page img"
+  }
+}

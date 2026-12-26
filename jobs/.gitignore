@@ -1,3 +1,4 @@
 data/*
 jobs/logs/*
 .next/*
+/*/config.json

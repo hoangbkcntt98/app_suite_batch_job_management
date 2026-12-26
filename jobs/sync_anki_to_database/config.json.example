@@ -1,0 +1,13 @@
+{
+  "inherit_app_tools": false,
+  "anki": {
+    "api_url": "http://127.0.0.1:8765"
+  },
+  "job_config": {
+    "sync_anki_to_database": {
+      "anki": {
+        "api_url": "http://127.0.0.1:8765"
+      }
+    }
+  }
+}

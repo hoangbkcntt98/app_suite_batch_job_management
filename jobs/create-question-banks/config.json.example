@@ -1,0 +1,30 @@
+{
+  "inherit_app_tools": false,
+  "database": {
+    "driver": "postgresql",
+    "host": "localhost",
+    "port": 5432,
+    "dbname": "YOUR_DATABASE",
+    "user": "YOUR_USER",
+    "password": "YOUR_PASSWORD",
+    "min_size": 1,
+    "max_size": 10
+  },
+  "quiz_hub": {
+    "schema": "app_suite"
+  },
+  "ai": {
+    "chat": {
+      "base_url": "https://your-chat-api.example/v1",
+      "endpoint": "/chat/completions",
+      "model": "YOUR_CHAT_MODEL",
+      "api_key": "",
+      "api_key_header": "Authorization",
+      "auth_scheme": "Bearer",
+      "timeout_seconds": 120
+    }
+  },
+  "job_config": {
+    "create-question-banks": {}
+  }
+}

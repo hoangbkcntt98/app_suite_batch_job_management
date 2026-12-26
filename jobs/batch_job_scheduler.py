@@ -18,7 +18,6 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CONFIG = "jobs/app-tools/config.json"
 PROGRESS_RE = re.compile(r"\bprogress[=: ]+(\d{1,3})\s*%?", re.IGNORECASE)
 STATUS_RE = re.compile(r"\bstatus[=: ]+([^\s,]+)", re.IGNORECASE)
 
@@ -133,13 +132,11 @@ def run_job(job: dict[str, object], run_id: str) -> None:
             args = json.loads(args)
         if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
             raise ValueError("Stored job args must be an array of strings.")
-        command = [
-            str(python_path),
-            str(script),
-            "--config",
-            str(config_path),
-            *args,
-        ]
+        command = [str(python_path), str(script)]
+        uses_local_config = script.stem == script.parent.name and config_path == script.with_name("config.json")
+        if not uses_local_config:
+            command.extend(["--config", str(config_path)])
+        command.extend(args)
         with log_path.open("a", encoding="utf-8") as log:
             log.write(
                 f"Starting run {run_id}: {script.name} "

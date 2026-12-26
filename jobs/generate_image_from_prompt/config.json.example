@@ -1,0 +1,70 @@
+{
+  "inherit_app_tools": false,
+  "database": {
+    "driver": "postgresql",
+    "host": "localhost",
+    "port": 5432,
+    "dbname": "YOUR_DATABASE",
+    "user": "YOUR_USER",
+    "password": "YOUR_PASSWORD",
+    "min_size": 1,
+    "max_size": 10
+  },
+  "ai": {
+    "image": {
+      "base_url": "https://your-image-api.example/v1",
+      "endpoint": "/images/generations",
+      "method": "POST",
+      "model": "YOUR_IMAGE_MODEL",
+      "model_field": "model",
+      "prompt_field": "prompt",
+      "base64_response_field": "b64_json",
+      "url_response_field": "url",
+      "data_field": "data",
+      "api_key": "",
+      "api_key_header": "Authorization",
+      "auth_scheme": "Bearer",
+      "timeout_seconds": 120,
+      "request_options": {
+        "size": "1024x1024",
+        "response_format": "b64_json"
+      }
+    }
+  },
+  "google": {
+    "auth_type": "oauth",
+    "oauth_client_file": "/absolute/path/to/jobs/app-tools/client.json",
+    "token_file": "/absolute/path/to/jobs/app-tools/token.json",
+    "service_account_file": "/absolute/path/to/jobs/app-tools/account_service.json",
+    "oauth_port": 0,
+    "oauth_timeout_seconds": 300,
+    "scopes": [],
+    "sheets_api_name": "sheets",
+    "sheets_api_version": "v4",
+    "sheets_scopes": [
+      "https://www.googleapis.com/auth/spreadsheets"
+    ],
+    "drive_api_name": "drive",
+    "drive_api_version": "v3",
+    "drive_scopes": [
+      "https://www.googleapis.com/auth/drive"
+    ],
+    "value_render_option": "FORMATTED_VALUE",
+    "value_input_option": "USER_ENTERED",
+    "supports_all_drives": true
+  },
+  "logger": {
+    "level": "INFO",
+    "file": "/absolute/path/to/jobs/logs/generate_image_from_prompt.log",
+    "console": true,
+    "propagate": false,
+    "format": "%(asctime)s %(levelname)s %(name)s: %(message)s"
+  },
+  "job_config": {
+    "generate_image_from_prompt": {
+      "database": {
+        "schema": "app_suite"
+      }
+    }
+  }
+}

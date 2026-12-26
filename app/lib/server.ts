@@ -1,4 +1,5 @@
 import "server-only";
+import { packageConfigPath } from "./jobLayout";
 
 import { timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -172,10 +173,15 @@ export function validateScriptPath(input: unknown) {
   return relative;
 }
 
-export function validateConfigPath(input: unknown) {
+export function validateConfigPath(input: unknown, scriptPath: string) {
   const selected =
-    typeof input === "string" && input.trim() ? input.trim() : DEFAULT_CONFIG;
-  return repoRelativeFile(selected, WORKSPACE_ROOT);
+    typeof input === "string" && input.trim() ? input.trim() : packageConfigPath(scriptPath) ?? DEFAULT_CONFIG;
+  try {
+    return repoRelativeFile(selected, WORKSPACE_ROOT);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new Error(`Không tìm thấy config: ${selected}`);
+    throw error;
+  }
 }
 
 export function validateJobArgs(input: unknown) {

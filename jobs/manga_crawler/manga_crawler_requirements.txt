@@ -1,0 +1,1 @@
+-r ../requirements/manga_crawler_requirements.txt

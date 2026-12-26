@@ -9,7 +9,7 @@
 **/.venv
 *.tsbuildinfo
 anki-connect-server
-jobs/data
-jobs/outputs
-jobs/jobs/logs
-jobs/app-tools/ts
+# Compose mounts the host jobs tree. Only dependency manifests belong in the image.
+jobs/**
+!jobs/*/*_requirements.txt
+!jobs/app-tools/python/requirements.txt

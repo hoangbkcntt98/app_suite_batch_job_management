@@ -1,0 +1,55 @@
+{
+  "inherit_app_tools": false,
+  "database": {
+    "driver": "postgresql",
+    "host": "localhost",
+    "port": 5432,
+    "dbname": "YOUR_DATABASE",
+    "user": "YOUR_USER",
+    "password": "YOUR_PASSWORD",
+    "min_size": 1,
+    "max_size": 10
+  },
+  "ai": {
+    "chat": {
+      "base_url": "https://your-chat-api.example/v1",
+      "endpoint": "/chat/completions",
+      "model": "YOUR_CHAT_MODEL",
+      "api_key": "",
+      "api_key_header": "Authorization",
+      "auth_scheme": "Bearer",
+      "timeout_seconds": 120
+    }
+  },
+  "logger": {
+    "level": "INFO",
+    "file": "/absolute/path/to/jobs/logs/create_all_word_creator_jobs.log",
+    "console": true,
+    "propagate": false,
+    "format": "%(asctime)s %(levelname)s %(name)s: %(message)s"
+  },
+  "job_config": {
+    "create_word_creator_jobs": {
+      "database": {
+        "schema": "app_suite"
+      },
+      "node_bin": "node",
+      "paths": {
+        "dataDir": "jobs/data/word-creator",
+        "outputDir": "jobs/outputs/word-creator",
+        "wordCreatorOutputDir": "jobs/data/output/word-creator",
+        "templatePath": "jobs/assets/template.html",
+        "rendererPath": "jobs/assets/html-to-image.js",
+        "audioPath": "jobs/assets/audio.wav"
+      },
+      "anki_schema": "app_suite"
+    },
+    "create_all_word_creator_jobs": {
+      "duration": 10,
+      "fps": 25,
+      "fixed_fps": false,
+      "step": 1,
+      "schema": "app_suite"
+    }
+  }
+}

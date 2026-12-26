@@ -52,7 +52,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
         throw new Error("Interval must be between 10 seconds and 30 days.");
       }
       const scriptPath = validateScriptPath(body.scriptPath);
-      const configPath = validateConfigPath(body.configPath);
+      const configPath = validateConfigPath(body.configPath, scriptPath);
       const args = validateJobArgs(body.args);
       const result = await batchJobDb.query(
         `UPDATE ${BATCH_JOBS_TABLE} j

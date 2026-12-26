@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { readdir, lstat } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { hasBatchJobAccess, WORKSPACE_ROOT } from "../../lib/server";
@@ -6,31 +6,18 @@ import { hasBatchJobAccess, WORKSPACE_ROOT } from "../../lib/server";
 export const runtime = "nodejs";
 
 const JOBS_ROOT = path.join(WORKSPACE_ROOT, "jobs");
-const IGNORED_DIRECTORIES = new Set([
-  ".git",
-  ".venv",
-  "node_modules",
-  "__pycache__",
-  "logs",
-]);
-
-async function findPythonScripts(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { withFileTypes: true });
+async function findJobEntrypoints(): Promise<string[]> {
+  const entries = await readdir(JOBS_ROOT, { withFileTypes: true });
   const scripts: string[] = [];
-
-  for (const entry of entries) {
-    if (entry.name.startsWith(".") || IGNORED_DIRECTORIES.has(entry.name)) {
-      continue;
-    }
-    const fullPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      scripts.push(...(await findPythonScripts(fullPath)));
-    } else if (entry.isFile() && entry.name.endsWith(".py")) {
-      scripts.push(path.relative(WORKSPACE_ROOT, fullPath).split(path.sep).join("/"));
-    }
+  for (const dir of entries) {
+    if (!dir.isDirectory() || dir.name.startsWith(".")) continue;
+    const file = `${dir.name}.py`;
+    const stat = await lstat(path.join(JOBS_ROOT, dir.name, file)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+    if (stat?.isFile()) scripts.push(`jobs/${dir.name}/${file}`);
   }
-
-  return scripts;
+  return scripts.sort();
 }
 
 export async function GET() {
@@ -39,8 +26,7 @@ export async function GET() {
   }
 
   try {
-    const scripts = await findPythonScripts(JOBS_ROOT);
-    scripts.sort((left, right) => left.localeCompare(right));
+    const scripts = await findJobEntrypoints();
     return NextResponse.json({ scripts });
   } catch {
     return NextResponse.json(

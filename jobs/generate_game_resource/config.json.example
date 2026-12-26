@@ -1,0 +1,38 @@
+{
+  "inherit_app_tools": false,
+  "database": {
+    "driver": "postgresql",
+    "host": "localhost",
+    "port": 5432,
+    "dbname": "YOUR_DATABASE",
+    "user": "YOUR_USER",
+    "password": "YOUR_PASSWORD",
+    "min_size": 1,
+    "max_size": 10
+  },
+  "ai": {
+    "chat": {
+      "base_url": "https://your-chat-api.example/v1",
+      "endpoint": "/chat/completions",
+      "model": "YOUR_CHAT_MODEL",
+      "api_key": "",
+      "api_key_header": "Authorization",
+      "auth_scheme": "Bearer",
+      "timeout_seconds": 120
+    }
+  },
+  "logger": {
+    "level": "INFO",
+    "file": "/absolute/path/to/jobs/logs/generate_game_resource.log",
+    "console": true,
+    "propagate": false,
+    "format": "%(asctime)s %(levelname)s %(name)s: %(message)s"
+  },
+  "job_config": {
+    "generate_game_resource": {
+      "database": {
+        "schema": "app_suite"
+      }
+    }
+  }
+}

@@ -8,10 +8,14 @@ RUN apt-get update \
 COPY package*.json ./
 RUN npm ci
 
+ENV BATCH_JOB_PYTHON=/opt/batch-venv/bin/python
+COPY jobs/ jobs/
+RUN python3 -m venv /opt/batch-venv \
+  && set -- -r jobs/app-tools/python/requirements.txt \
+  && for manifest in jobs/*/*_requirements.txt; do set -- "$@" -r "$manifest"; done \
+  && /opt/batch-venv/bin/pip install --no-cache-dir "$@"
+
 COPY . .
-RUN python3 -m venv jobs/app-tools/.venv \
-  && jobs/app-tools/.venv/bin/pip install --no-cache-dir \
-    -r jobs/app-tools/python/requirements.txt -r jobs/requirements/manga_crawler_requirements.txt
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build?schema=app_suite npm run build
 
 ENV NODE_ENV=production

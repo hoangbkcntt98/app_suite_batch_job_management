@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
     }
 
     const scriptPath = validateScriptPath(body.scriptPath);
-    const configPath = validateConfigPath(body.configPath);
+    const configPath = validateConfigPath(body.configPath, scriptPath);
     const args = validateJobArgs(body.args);
     const result = await batchJobDb.query(
       `INSERT INTO ${BATCH_JOBS_TABLE}
