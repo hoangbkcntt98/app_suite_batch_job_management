@@ -1,24 +1,15 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "Tinos";
-  src: url("/batch-job-management/fonts/Tinos-Regular.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
+body {
+  margin: 0;
+  font-family: "Trebuchet MS", "Avenir Next", Avenir, Arial, sans-serif;
 }
 
-@font-face {
-  font-family: "Tinos";
-  src: url("/batch-job-management/fonts/Tinos-Bold.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
-body,
-body * {
-  font-family: "Times New Roman", "Tinos", Times, serif !important;
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
 .workspace-app-select {

@@ -16,6 +16,11 @@ import styles from "./page.module.css";
 
 const BASE_PATH = "/batch-job-management";
 const apiPath = (path: string) => `${BASE_PATH}${path}`;
+const SCHEDULE_PRESETS = [
+  { label: "Mỗi giờ", seconds: 3600 },
+  { label: "Mỗi ngày", seconds: 86400 },
+  { label: "Mỗi tuần", seconds: 604800 },
+];
 
 type BatchJob = {
   id: string;
@@ -71,6 +76,11 @@ function prettyDate(value: string | null) {
     dateStyle: "short",
     timeStyle: "short",
   });
+}
+
+function intervalLabel(seconds: number | null) {
+  const preset = SCHEDULE_PRESETS.find(item => item.seconds === seconds);
+  return preset ? `⟳ ${preset.label}` : `⟳ ${seconds}s`;
 }
 
 function argsArray(value: BatchJob["args"]) {
@@ -258,9 +268,12 @@ export default function BatchJobManagement() {
   }, [refreshNow]);
 
   useEffect(() => {
-    if (!selectedLogKey) return;
+    if (!selectedLogKey && !usageScript) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedLogKey("");
+      if (event.key === "Escape") {
+        setSelectedLogKey("");
+        setUsageScript("");
+      }
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -269,7 +282,7 @@ export default function BatchJobManagement() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [selectedLogKey]);
+  }, [selectedLogKey, usageScript]);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -396,7 +409,8 @@ export default function BatchJobManagement() {
     setRunOnce(job.run_once);
     setIntervalSeconds(job.interval_seconds ?? "");
     setMessage("Chỉnh sửa chỉ khả dụng khi job paused và không có run đang chạy.");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   }
 
   function cancelEdit() {
@@ -546,7 +560,7 @@ export default function BatchJobManagement() {
     setOverview(null);
   }
 
-  if (loading) return <main className={styles.page}><p className={styles.loading}>Đang tải bảng điều khiển...</p></main>;
+  if (loading) return <main className={styles.page}><p className={styles.loading} role="status">Đang tải bảng điều khiển...</p></main>;
 
   if (!authenticated) {
     return (
@@ -594,7 +608,7 @@ export default function BatchJobManagement() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link className={styles.wordmark} href="/">N / WORKSPACE</Link>
+        <Link className={styles.wordmark} href="/"><span className={styles.brandMark} aria-hidden="true">▦</span><span>N / WORKSPACE</span></Link>
         <div className={styles.headerRight}>
           <span className={styles.live}><i /> AUTO REFRESH / 5S</span>
           <button
@@ -614,7 +628,7 @@ export default function BatchJobManagement() {
           <h1>Batch jobs,<br /><em>under control.</em></h1>
           <p className={styles.intro}>Lưu schedule vào database, chạy Python theo interval, theo dõi tiến độ từng run.</p>
         </div>
-        <div className={styles.heroStamp}>
+        <div className={styles.heroStamp} aria-label={`${activeRuns} run đang chạy`}>
           <span>QUEUE</span>
           <strong>{String(activeRuns).padStart(2, "0")}</strong>
           <small>RUNNING NOW</small>
@@ -628,13 +642,13 @@ export default function BatchJobManagement() {
         <article><small>RUN HISTORY</small><strong>{runs.length}</strong></article>
       </section>
 
-      {message && <p className={styles.notice}>{message}</p>}
+      {message && <p className={styles.notice} role="status" aria-live="polite">{message}</p>}
 
       <div className={styles.layout}>
         <section className={styles.formCard}>
           <div className={styles.sectionHead}>
             <div><p className={styles.kicker}>01 / {editingJobId ? "EDIT SCHEDULE" : "NEW SCHEDULE"}</p><h2>{editingJobId ? "Sửa job" : "Tạo job"}</h2></div>
-            <span className={styles.plus}>+</span>
+            <span className={styles.plus} aria-hidden="true">+</span>
           </div>
           <form className={styles.form} onSubmit={createJob}>
             <label>Tên job (bắt buộc)<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nightly catalog refresh" required maxLength={100} /></label>
@@ -649,42 +663,44 @@ export default function BatchJobManagement() {
                 setArgRows([]);
               }}
             />
-            <button
-              type="button"
-              className={styles.refreshScripts}
-              disabled={loadingScripts}
-              onClick={() => {
-                void reloadPythonScripts().catch((error) =>
-                  setMessage(
-                    error instanceof Error
-                      ? error.message
-                      : "Không tải được danh sách Python file.",
-                  ),
-                );
-              }}
-            >
-              {loadingScripts ? "Đang tải..." : "Làm mới danh sách Python"}
-            </button>
-            <button
-              type="button"
-              className={styles.refreshScripts}
-              disabled={!example || loadingUsage}
-              onClick={() => void loadUsage(scriptPath)}
-            >
-              {loadingUsage ? "Đang tải usage..." : "Usage"}
-            </button>
-            <button
-              type="button"
-              className={styles.refreshScripts}
-              disabled={!example}
-              title="Điền mẫu tham số của job đang chọn."
-              onClick={() => {
-                if (!example) return;
-                setArgRows(exampleArgRows(example));
-              }}
-            >
-              Example params
-            </button>
+            <div className={styles.scriptTools}>
+              <button
+                type="button"
+                className={styles.refreshScripts}
+                disabled={loadingScripts}
+                onClick={() => {
+                  void reloadPythonScripts().catch((error) =>
+                    setMessage(
+                      error instanceof Error
+                        ? error.message
+                        : "Không tải được danh sách Python file.",
+                    ),
+                  );
+                }}
+              >
+                {loadingScripts ? "Đang tải..." : "Làm mới danh sách Python"}
+              </button>
+              <button
+                type="button"
+                className={styles.refreshScripts}
+                disabled={!example || loadingUsage}
+                onClick={() => void loadUsage(scriptPath)}
+              >
+                {loadingUsage ? "Đang tải usage..." : "Usage"}
+              </button>
+              <button
+                type="button"
+                className={styles.refreshScripts}
+                disabled={!example}
+                title="Điền mẫu tham số của job đang chọn."
+                onClick={() => {
+                  if (!example) return;
+                  setArgRows(exampleArgRows(example));
+                }}
+              >
+                Example params
+              </button>
+            </div>
             <small className={styles.hint}>
               Danh sách lấy tự động từ file `.py` trong `jobs/`. Thêm file vào
               thư mục này để đăng ký.
@@ -702,6 +718,22 @@ export default function BatchJobManagement() {
               />
               Chạy một lần (one-time), không lặp theo lịch
             </label>
+            <div className={styles.schedulePresets} aria-label="Chọn lịch lặp nhanh">
+              {SCHEDULE_PRESETS.map(preset => (
+                <button
+                  type="button"
+                  key={preset.seconds}
+                  className={styles.schedulePreset}
+                  aria-pressed={!runOnce && intervalSeconds === preset.seconds}
+                  onClick={() => {
+                    setRunOnce(false);
+                    setIntervalSeconds(preset.seconds);
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
             <div className={styles.formSplit}>
               <label>
                 Interval (giây, {runOnce ? "không cần với one-time" : "bắt buộc"})
@@ -744,12 +776,12 @@ export default function BatchJobManagement() {
               {jobs.map((job) => (
                 <article className={styles.job} key={job.id}>
                   <div className={styles.jobTitle}>
-                    <span className={`${styles.dot} ${job.enabled ? styles.dotOn : ""}`} />
+                    <span className={`${styles.dot} ${job.enabled ? styles.dotOn : ""}`} aria-hidden="true" />
                     <div><h3>{job.name}</h3><code>{job.script_path}</code></div>
                     <span className={`${styles.state} ${job.enabled ? styles.stateOn : ""}`}>{job.enabled ? "ENABLED" : "PAUSED"}</span>
                   </div>
                   <div className={styles.jobMeta}>
-                    <span>{job.run_once ? "ONE-TIME" : `⟳ ${job.interval_seconds}s`}</span>
+                    <span>{job.run_once ? "ONE-TIME" : intervalLabel(job.interval_seconds)}</span>
                     <span>Next {prettyDate(job.next_run_at)}</span>
                     <span>Last {prettyDate(job.last_run_at)}</span>
                     <span>{argsArray(job.args).length} args</span>
@@ -935,8 +967,8 @@ export default function BatchJobManagement() {
                   />
                   <code title={run.object_id || ""}>{run.object_id || "—"}</code>
                   <span className={`${styles.runState} ${run.status === "running" || run.status === "starting" ? styles.runActive : ""}`}>{run.status}</span>
-                  <span>{run.object_type || "—"}</span>
-                  <span>{run.action || "—"}</span>
+                  <span data-label="OBJECT TYPE">{run.object_type || "—"}</span>
+                  <span data-label="ACTION">{run.action || "—"}</span>
                   <div className={styles.progressCell}><div className={styles.progress}><i style={{ width: `${progress}%` }} /></div><small>{progress}%</small></div>
                   <time>{prettyDate(run.started_at)}</time>
                   <button
