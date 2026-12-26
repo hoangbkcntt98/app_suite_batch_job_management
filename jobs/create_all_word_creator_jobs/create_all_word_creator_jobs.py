@@ -38,6 +38,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--config", default=None, help="Job config JSON (default: sibling config.json).")
     parser.add_argument("--duration", type=float, help="Override video duration.")
     parser.add_argument("--fps", type=int, help="Override video FPS.")
+    parser.add_argument("--limit", type=int, help="Maximum number of Kanji sources to process.")
     parser.add_argument(
         "--fixed-fps",
         action=argparse.BooleanOptionalAction,
@@ -62,8 +63,10 @@ def resolve_options(args: argparse.Namespace, config: dict[str, Any]) -> dict[st
         duration = float(args.duration if args.duration is not None else settings.get("duration", 10))
         fps = int(args.fps if args.fps is not None else settings.get("fps", 25))
         step = int(args.step if args.step is not None else settings.get("step", 1))
+        raw_limit = args.limit if args.limit is not None else settings.get("limit")
+        limit = int(raw_limit) if raw_limit is not None else None
     except (TypeError, ValueError) as error:
-        raise ValueError("duration, fps, and step must be numeric.") from error
+        raise ValueError("duration, fps, step, and limit must be numeric.") from error
     fixed_fps = args.fixed_fps if args.fixed_fps is not None else settings.get("fixed_fps", False)
     if not isinstance(fixed_fps, bool):
         raise ValueError("fixed_fps must be a JSON boolean.")
@@ -73,6 +76,8 @@ def resolve_options(args: argparse.Namespace, config: dict[str, Any]) -> dict[st
         raise ValueError("fps must be from 1 to 60.")
     if step < 1:
         raise ValueError("step must be a positive integer.")
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be a positive integer.")
 
     child_schema = get_job_setting(config, CHILD_JOB_ID, "database", "schema", "public")
     configured_schema = get_job_setting(
@@ -89,6 +94,7 @@ def resolve_options(args: argparse.Namespace, config: dict[str, Any]) -> dict[st
         "fps": fps,
         "fixed_fps": fixed_fps,
         "step": step,
+        "limit": limit,
         "anki_schema": schema,
     }
 
@@ -108,8 +114,7 @@ def get_anki_sources(config: dict[str, Any], schema: str) -> list[str]:
     if anki_url:
         anki_db.update(_url_settings(anki_url))
     if not anki_db:
-        anki_db = dict(main_db)
-        anki_db["dbname"] = "anki"
+        anki_db = main_db
 
     with psycopg.connect(**_db_options(anki_db), row_factory=dict_row) as database:
         rows = database.execute(
@@ -158,6 +163,8 @@ def run() -> int:
         print(f"Configuration error: {error}", file=sys.stderr)
         return 2
     sources = get_anki_sources(config, options["anki_schema"])
+    if options["limit"] is not None:
+        sources = sources[: options["limit"]]
     if not sources:
         print("status=no_sources progress=0%", flush=True)
         return 0

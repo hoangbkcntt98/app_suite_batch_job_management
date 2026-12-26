@@ -93,11 +93,11 @@ class WordCreatorJob:
         self.database = psycopg.connect(**_db_options(main_db), row_factory=dict_row)
 
         anki_db = dict(self.config.get("anki_database", {}))
-        if os.environ.get("VIDEO_ANKI_DATABASE_URL", "").strip():
-            anki_db.update(_url_settings(os.environ["VIDEO_ANKI_DATABASE_URL"].strip()))
+        anki_url = os.environ.get("VIDEO_ANKI_DATABASE_URL", "").strip()
+        if anki_url:
+            anki_db.update(_url_settings(anki_url))
         if not anki_db:
-            anki_db = dict(main_db)
-            anki_db["dbname"] = "anki"
+            anki_db = main_db
         self.anki_database = psycopg.connect(**_db_options(anki_db), row_factory=dict_row)
         anki_url_schema = parse_qs(urlparse(anki_url).query).get("schema", [None])[0]
         configured_anki_schema = get_job_setting(
@@ -369,12 +369,13 @@ class WordCreatorJob:
                     f"""UPDATE {self.anki_schema}.anki_videos
                        SET video_path = %s
                        WHERE anki_note_id = %s""",
-                    (row["anki_note_id"], relative_path),
+                    (relative_path, row["anki_note_id"]),
                 )
                 if cursor.rowcount == 0:
                     cursor.execute(
-                        f"""INSERT INTO {self.anki_schema}.anki_videos (anki_note_id, video_path)
-                           VALUES (%s, %s)""",
+                        f"""INSERT INTO {self.anki_schema}.anki_videos
+                           (anki_note_id, anki_table, video_path)
+                           VALUES (%s, 'anki_kanji', %s)""",
                         (row["anki_note_id"], relative_path),
                     )
             self.anki_database.commit()

@@ -10,7 +10,7 @@ Creates Japanese-reading quiz videos for supplied Kanji sources. It reads Anki d
 and paths for data, output, renderer output, template, renderer script, and
 audio. `anki_schema` selects schema containing `anki_kanji` and `anki_videos`.
 Add top-level `anki_database` to override default Anki connection; otherwise
-job uses primary connection with database name `anki`.
+job uses primary connection and `anki_schema`.
 
 ## Run
 

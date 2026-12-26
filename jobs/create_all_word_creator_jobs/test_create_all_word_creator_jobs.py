@@ -15,6 +15,7 @@ def cli_args(**overrides):
         "fps": None,
         "fixed_fps": None,
         "step": None,
+        "limit": None,
         "anki_schema": None,
     }
     values.update(overrides)
@@ -30,6 +31,7 @@ class CreateAllWordCreatorJobsTest(unittest.TestCase):
                     "fps": 30,
                     "fixed_fps": True,
                     "step": 3,
+                    "limit": 5,
                     "schema": "custom_schema",
                 }
             }
@@ -41,6 +43,7 @@ class CreateAllWordCreatorJobsTest(unittest.TestCase):
                 "fps": 30,
                 "fixed_fps": True,
                 "step": 3,
+                "limit": 5,
                 "anki_schema": "custom_schema",
             },
         )
@@ -63,6 +66,7 @@ class CreateAllWordCreatorJobsTest(unittest.TestCase):
                 fps=24,
                 fixed_fps=False,
                 step=2,
+                limit=1,
                 anki_schema="cli_schema",
             ),
             config,
@@ -71,18 +75,29 @@ class CreateAllWordCreatorJobsTest(unittest.TestCase):
         self.assertEqual(options["fps"], 24)
         self.assertFalse(options["fixed_fps"])
         self.assertEqual(options["step"], 2)
+        self.assertEqual(options["limit"], 1)
         self.assertEqual(options["anki_schema"], "cli_schema")
+
+    def test_limit_must_be_positive(self):
+        config = {"job_config": {job.JOB_ID: {}}}
+        for limit in (0, -1):
+            with self.subTest(limit=limit), self.assertRaisesRegex(
+                ValueError, "limit must be a positive integer"
+            ):
+                job.resolve_options(cli_args(limit=limit), config)
 
     def test_source_query_uses_validated_dynamic_schema(self):
         database = MagicMock()
         database.__enter__.return_value = database
         database.execute.return_value.fetchall.return_value = [{"source": "生"}]
-        config = {"database": {"host": "localhost"}}
+        config = {"database": {"host": "localhost", "dbname": "app_suite_db"}}
         with (
-            patch.object(job.psycopg, "connect", return_value=database),
+            patch.object(job.psycopg, "connect", return_value=database) as connect,
             patch.dict(os.environ, {"DATABASE_URL": "", "VIDEO_ANKI_DATABASE_URL": ""}),
         ):
             sources = job.get_anki_sources(config, "custom_schema")
+        connect_options = connect.call_args.kwargs
+        self.assertEqual(connect_options["dbname"], "app_suite_db")
         query = database.execute.call_args.args[0]
         self.assertEqual(sources, ["生"])
         self.assertIn('FROM "custom_schema".anki_kanji', query)

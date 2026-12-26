@@ -12,6 +12,7 @@ Finds eligible Kanji in Anki, then runs `create_word_creator_jobs.py` once for e
 - `fps`: default `25`.
 - `fixed_fps`: default `false`.
 - `step`: default `1` concurrent child process.
+- `limit`: optional maximum number of Kanji sources; unset means all sources.
 - `schema`: schema containing `anki_kanji` and `anki_videos`.
 
 CLI values override these settings. Without CLI values, job reads config.
@@ -28,6 +29,7 @@ jobs/app-tools/.venv/bin/python jobs/create_all_word_creator_jobs/create_all_wor
 
 Use `--fixed-fps` or `--no-fixed-fps` to override config. `--step` controls
 parallel source jobs; start low because each task calls AI, Node, and FFmpeg.
+Use `--limit 1` to process only the first eligible Kanji source.
 Schema names are validated before being inserted into SQL.
 
 ## Requirements
