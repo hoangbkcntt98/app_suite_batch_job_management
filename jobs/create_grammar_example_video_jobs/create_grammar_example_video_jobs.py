@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import concurrent.futures
 import json
 import logging
@@ -45,8 +44,7 @@ from python.logger import get_logger
 SCRIPT_FIELDS = (
     "scene_context",
     "character_description",
-    "video_prompt_1",
-    "video_prompt_2",
+    "video_prompt",
     "dialogue",
     "subtitle",
 )
@@ -322,17 +320,17 @@ Vietnamese translation for interpretation: {row.get("example_vi", "")}
 Existing usage note: {row.get("note", "")}
 
 Return JSON object only, with exactly these string fields:
-scene_context, character_description, video_prompt_1, video_prompt_2, dialogue, subtitle.
+scene_context, character_description, video_prompt, dialogue, subtitle.
 Constraints:
 - dialogue and subtitle must each equal example_jp exactly, character-for-character.
 - depict a specific believable Japanese everyday situation that makes this sentence natural;
   avoid generic talking scenes and avoid inventing a different meaning.
-- video_prompt_1 describes first 10 seconds: setup, action, and character speaking dialogue.
-- video_prompt_2 describes next 10 seconds as continuation, with same named characters,
-  faces, clothes, location, props, time, light, camera, and art style; show consequence/payoff.
-- both prompts specify 2D anime, vertical 9:16, no generated lettering/subtitles/logos.
-- video_prompt_2 must explicitly continue from the final frame of clip 1 and not reset scene.
-- the named speaker says dialogue naturally in Japanese in clip 1 or 2, from its opening, with visible
+- video_prompt describes one continuous 20-second scene: setup, action, character speaking dialogue,
+  then consequence/payoff without cuts, resets, or changes of location.
+- video_prompt specifies 2D anime, vertical 9:16, no generated lettering/subtitles/logos.
+- video_prompt keeps the same named characters, faces, clothes, location, props, time, light,
+  camera, and art style throughout the full 20 seconds.
+- the named speaker says dialogue naturally in Japanese from the opening, with visible
   mouth movement synchronized to speech; include no additional spoken line
 """
 
@@ -355,20 +353,6 @@ Constraints:
 
         return self._run_with_retries("Chat script analysis", request)
 
-    def _reference_image_config(self) -> tuple[str, str]:
-        video_settings = self.config.get("ai", {}).get("video", {})
-        if not isinstance(video_settings, dict):
-            raise ValueError("Configure ai.video.")
-        field = str(video_settings.get("reference_image_field", "reference_image")).strip()
-        image_format = str(video_settings.get("reference_image_format", "data_uri")).strip()
-        if not field:
-            raise ValueError("ai.video.reference_image_field cannot be empty.")
-        if image_format not in {"data_uri", "base64"}:
-            raise ValueError(
-                "ai.video.reference_image_format must be data_uri or base64."
-            )
-        return field, image_format
-
     def _video_config(self) -> dict[str, Any]:
         config = dict(self.config)
         ai = config.get("ai", {})
@@ -383,51 +367,33 @@ Constraints:
         config["ai"] = ai
         return config
 
-    def _make_clip(
+    def _make_video(
         self,
         script: dict[str, str],
-        part: int,
         output: Path,
-        *,
-        reference_image: Path | None = None,
     ) -> None:
         video_settings = self.config.get("ai", {}).get("video", {})
         if not isinstance(video_settings, dict):
             raise ValueError("Configure ai.video.")
         request_options = video_settings.get("request_options", {}) if isinstance(video_settings, dict) else {}
         options = dict(request_options) if isinstance(request_options, dict) else {}
-        options["duration"] = 10
+        options["duration"] = 20
         options["aspect_ratio"] = "9:16"
         prompt = (
             f"Scene context: {script['scene_context']}\n"
             f"Character continuity bible: {script['character_description']}\n"
-            f"Clip {part} of 2, exactly 10 seconds. Vertical 9:16 2D anime. "
+            "One single continuous video, exactly 20 seconds. Vertical 9:16 2D anime. "
+            "Do not split the scene into clips or reset the scene. "
             "Silent video only: generate no dialogue, music, or sound effects. "
             "No generated text, subtitles, or logos.\n"
-            f"{script[f'video_prompt_{part}']}\n"
+            f"{script['video_prompt']}\n"
+            f"The character visibly articulates this exact Japanese line from the opening moment: "
+            f"{script['dialogue']}. Finish the line within the first 10 seconds, but generate no audio."
         )
-        if part == 1:
-            prompt += (
-                f"The character visibly articulates this exact Japanese line from the opening moment: "
-                f"{script['dialogue']}. Finish within this 10-second clip, but generate no audio."
-            )
-        else:
-            prompt += (
-                "Continue from the supplied final-frame reference image. Preserve its "
-                "character identity, outfit, location, framing, props, and lighting. "
-                "Continue action without re-establishing or resetting the scene."
-            )
-        if reference_image is not None:
-            field, image_format = self._reference_image_config()
-            encoded = base64.b64encode(reference_image.read_bytes()).decode("ascii")
-            options[field] = (
-                f"data:image/png;base64,{encoded}" if image_format == "data_uri" else encoded
-            )
         def progress(update: dict[str, Any]) -> None:
             remote_status = update.get("status") or update.get("phase")
             self.set_progress(
-                f"clip_{part}_{remote_status}",
-                clip_part=part,
+                f"video_{remote_status}",
                 video_task_id=update.get("task_id"),
             )
         for attempt in range(1, self.max_retries + 1):
@@ -451,45 +417,28 @@ Constraints:
                 )
                 time.sleep(delay)
         if not output.is_file() or output.stat().st_size == 0:
-            raise RuntimeError(f"Video API produced no clip: {output}")
+            raise RuntimeError(f"Video API produced no video: {output}")
 
-    def _extract_last_frame(self, clip: Path, output: Path) -> None:
-        subprocess.run([
-            self.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-            "-sseof", "-0.05", "-i", str(clip), "-frames:v", "1", "-q:v", "2", str(output),
-        ], check=True)
-        if not output.is_file() or output.stat().st_size == 0:
-            raise RuntimeError(f"Could not extract clip 1 final frame: {clip}")
-
-    def _normalize_clip(self, source: Path, destination: Path) -> None:
-        # Pad short provider clips with their final frame and trim long clips to ten seconds.
+    def _normalize_video(self, source: Path, destination: Path) -> None:
+        # Pad short provider videos with their final frame and trim long videos to 20 seconds.
         subprocess.run([
             self.ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
             "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,"
-                   "crop=1080:1920,fps=30,tpad=stop_mode=clone:stop_duration=10,"
-                   "trim=duration=10,setpts=PTS-STARTPTS",
-            "-an", "-t", "10", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                   "crop=1080:1920,fps=30,tpad=stop_mode=clone:stop_duration=20,"
+                   "trim=duration=20,setpts=PTS-STARTPTS",
+            "-an", "-t", "20", "-c:v", "libx264", "-pix_fmt", "yuv420p",
             "-r", "30", "-movflags", "+faststart", str(destination),
         ], check=True)
 
     def _render_final(
         self,
         script: dict[str, str],
-        clips: list[Path],
+        video: Path,
         audio_source: Path,
         destination: Path,
     ) -> None:
         with tempfile.TemporaryDirectory(prefix="grammar-example-") as temp_name:
             temp = Path(temp_name)
-            combined = temp / "combined.mp4"
-            listing = temp / "clips.txt"
-            listing.write_text("".join(f"file '{clip.resolve()}'\n" for clip in clips), encoding="utf-8")
-            subprocess.run([
-                self.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-                "-f", "concat", "-safe", "0", "-i", str(listing),
-                "-c", "copy", str(combined),
-            ], check=True)
-
             subtitle_path = temp / "captions.ass"
             wrapped_subtitle = _wrap_japanese_subtitle(script["subtitle"], max_columns=28)
             if wrapped_subtitle.replace(r"\N", "") != script["subtitle"]:
@@ -527,7 +476,7 @@ Constraints:
             )
             subprocess.run([
                 self.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-                "-i", str(combined), "-i", str(audio_source),
+                "-i", str(video), "-i", str(audio_source),
                 "-filter_complex", "[1:a]apad=whole_dur=20,atrim=0:20[a]",
                 "-vf", subtitle_filter,
                 "-map", "0:v:0", "-map", "[a]", "-t", "20",
@@ -590,30 +539,20 @@ Constraints:
                 scene_context=script["scene_context"],
                 character_description=script["character_description"],
             )
-            with tempfile.TemporaryDirectory(prefix="grammar-example-clips-") as temp_name:
+            with tempfile.TemporaryDirectory(prefix="grammar-example-video-") as temp_name:
                 temp = Path(temp_name)
-                raw1 = temp / "part1-raw.mp4"
-                raw2 = temp / "part2-raw.mp4"
-                reference = temp / "part1-last-frame.png"
-                clip1 = temp / "part1.mp4"
-                clip2 = temp / "part2.mp4"
+                raw = temp / "video-raw.mp4"
+                video = temp / "video.mp4"
                 narration = temp / f"example-audio.{self.audio_extension}"
 
-                self.set_progress("generating_clip_1", progress_percent=20)
-                self._make_clip(script, 1, raw1)
+                self.set_progress("generating_video", progress_percent=20)
+                self._make_video(script, raw)
 
-                self.set_progress("extracting_reference_frame", progress_percent=45)
-                self._extract_last_frame(raw1, reference)
-                self.set_progress(
-                    "generating_clip_2",
-                    progress_percent=50,
-                    reference_frame_used=True,
+                self.set_progress("normalizing_video", progress_percent=70)
+                self._run_with_retries(
+                    "Video normalization",
+                    lambda: self._normalize_video(raw, video),
                 )
-                self._make_clip(script, 2, raw2, reference_image=reference)
-
-                self.set_progress("normalizing_and_joining", progress_percent=70)
-                self._run_with_retries("Clip 1 normalization", lambda: self._normalize_clip(raw1, clip1))
-                self._run_with_retries("Clip 2 normalization", lambda: self._normalize_clip(raw2, clip2))
                 self.set_progress("generating_example_audio", progress_percent=78)
                 example_jp = str(row["example_jp"]).strip()
                 audio_bytes = self._run_with_retries(
@@ -631,7 +570,7 @@ Constraints:
                 self.set_progress("rendering_subtitle_audio", progress_percent=80)
                 self._run_with_retries(
                     "Final render",
-                    lambda: self._render_final(script, [clip1, clip2], narration, output),
+                    lambda: self._render_final(script, video, narration, output),
                 )
 
             self.set_progress("validating_output", progress_percent=95)
@@ -642,7 +581,6 @@ Constraints:
                 progress_percent=100,
                 video_path=str(output),
                 validation=validation,
-                reference_frame_used=True,
                 subtitle_text=script["subtitle"],
                 dialogue_text=script["dialogue"],
                 audio_validation={

@@ -1,6 +1,6 @@
 # Create Grammar Example Video Jobs
 
-Builds vertical 20-second videos for rows in `grammar_examples`. It uses chat AI for analysis, video AI for clips, audio AI for narration, and FFmpeg for subtitle and final media processing.
+Builds vertical 20-second videos for rows in `grammar_examples`. It uses chat AI for one `video_prompt`, one continuous 20-second video AI request, audio AI for narration, and FFmpeg for subtitle and final media processing.
 
 ## Config
 

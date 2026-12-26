@@ -62,7 +62,7 @@
       "poll_interval_seconds": 5,
       "poll_timeout_seconds": 900,
       "request_options": {
-        "duration": 5
+        "duration": 20
       }
     },
     "audio": {
